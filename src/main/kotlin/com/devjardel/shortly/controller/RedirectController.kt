@@ -28,8 +28,14 @@ class RedirectController(
             )
         }
 
-        shortUrlService.incrementAccesCount(shortUrl)
+        if (shortUrlService.isExpired(shortUrl)) {
+            throw ResponseStatusException(
+                HttpStatus.GONE,
+                "Esta URL expirou"
+            )
+        }
 
+        shortUrlService.incrementAccesCount(shortUrl)
         return RedirectView(shortUrl.originalUrl)
     }
 }

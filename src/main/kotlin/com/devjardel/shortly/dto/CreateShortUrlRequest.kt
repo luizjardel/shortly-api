@@ -1,16 +1,17 @@
-package com.devjardel.shortly.dto
+    package com.devjardel.shortly.dto
 
-import jakarta.validation.constraints.NotBlank
-import jakarta.validation.constraints.Size
-import java.time.LocalDate
-import java.time.LocalDateTime
+    import jakarta.validation.constraints.Future
+    import jakarta.validation.constraints.NotBlank
+    import jakarta.validation.constraints.Size
+    import java.time.LocalDateTime
 
-data class CreateShortUrlRequest(
-    @field:NotBlank
-    val originalUrl: String,
+    data class CreateShortUrlRequest(
+        @field:NotBlank
+        val originalUrl: String,
 
-    @field:Size( max = 255)
-    val description: String? = null,
+        @field:Size( max = 255)
+        val description: String? = null,
 
-    val expiresAt: LocalDateTime? = null,
-)
+        @field:Future
+        val expiresAt: LocalDateTime? = null
+    )

@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
 import java.security.SecureRandom
+import java.time.LocalDateTime
 
 @Service
 class ShortUrlService(
@@ -42,7 +43,8 @@ class ShortUrlService(
         val shortUrl = ShortUrl(
             originalUrl = request.originalUrl,
             shortCode = generateUniqueShortCode(),
-            description = request.description
+            description = request.description,
+            expiresAt = request.expiresAt
         )
 
         val savedShortUrl = shortUrlRepository.save(shortUrl)
@@ -78,5 +80,9 @@ class ShortUrlService(
             acessCount = shortUrl.accessCount,
         )
     }
+    fun isExpired(shortUrl: ShortUrl): Boolean {
+        val expiresAt = shortUrl.expiresAt ?: return false
+        return expiresAt.isBefore(LocalDateTime.now())
+    }
 
-}
+    }
