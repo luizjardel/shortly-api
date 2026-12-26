@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.Table
+import java.time.LocalDateTime
 import java.util.UUID
 
 @Entity
@@ -19,7 +20,14 @@ class ShortUrl(
     var shortCode: String,
 
     @Column(name = "description")
-    var description: String?
+    var description: String?,
+
+    @Column(name = "access_count", nullable = false)
+    var accessCount: Long = 0,
+
+
+    @Column(name = "expires_at")
+    var expiresAt: LocalDateTime? = null
 
 ) {
 

@@ -2,9 +2,12 @@ package com.devjardel.shortly.service
 
 import com.devjardel.shortly.dto.CreateShortUrlRequest
 import com.devjardel.shortly.dto.ShortUrlResponse
+import com.devjardel.shortly.dto.ShortUrlStatsResponse
 import com.devjardel.shortly.entity.ShortUrl
 import com.devjardel.shortly.repository.ShortUrlRepository
+import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
+import org.springframework.web.server.ResponseStatusException
 import java.security.SecureRandom
 
 @Service
@@ -51,4 +54,29 @@ class ShortUrlService(
             description = savedShortUrl.description
         )
     }
+
+    fun findByShortCode(shortCode: String): ShortUrl? {
+        return shortUrlRepository.findByShortCode(shortCode)
+    }
+
+    fun incrementAccesCount(shortUrl: ShortUrl) {
+        shortUrl.accessCount++
+        shortUrlRepository.save(shortUrl)
+    }
+
+    fun getShortUrlStats(shortCode: String): ShortUrlStatsResponse {
+        val shortUrl = shortUrlRepository.findByShortCode(shortCode)
+        if (shortUrl == null) {
+            throw ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Url não encontrada"
+            )
+        }
+        return ShortUrlStatsResponse(
+            shortCode = shortUrl.shortCode,
+            originalUrl = shortUrl.originalUrl,
+            acessCount = shortUrl.accessCount,
+        )
+    }
+
 }
