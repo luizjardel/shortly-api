@@ -20,6 +20,7 @@ repositories {
 }
 
 dependencies {
+	implementation("junit:junit:4.12")
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
 	implementation("org.springframework.boot:spring-boot-starter-flyway")
 	implementation("org.springframework.boot:spring-boot-starter-validation")
@@ -34,6 +35,15 @@ dependencies {
 	testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
 	testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+	testImplementation("io.mockk:mockk:1.14.6")
+    implementation(kotlin("test"))
+	testImplementation("org.springframework.boot:spring-boot-testcontainers")
+	testImplementation("org.testcontainers:testcontainers-junit-jupiter")
+	testImplementation("org.testcontainers:testcontainers-postgresql")
+	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.1")
+	implementation("org.springframework.boot:spring-boot-starter-data-redis")
+
+
 }
 
 kotlin {
