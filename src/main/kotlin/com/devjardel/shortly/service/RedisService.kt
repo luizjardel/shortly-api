@@ -15,17 +15,19 @@ class RedisService(
 
     fun save(key: String, value: CachedShortUrl, expiration: Duration) {
         val json = objectMapper.writeValueAsString(value)
-
         redisTemplate.opsForValue().set(key, json, expiration)
     }
 
     fun find(key: String): CachedShortUrl? {
         val json = redisTemplate.opsForValue().get(key) ?: return null
-
         return objectMapper.readValue(json, CachedShortUrl::class.java)
     }
 
     fun delete(key: String) {
         redisTemplate.delete(key)
+    }
+
+    fun getExpiration(key: String): Long? {
+        return redisTemplate.getExpire(key)
     }
 }

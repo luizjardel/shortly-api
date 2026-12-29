@@ -36,9 +36,11 @@ class GlobalExceptionHandler {
 
         val message = exception.bindingResult
             .fieldErrors
-            .firstOrNull()
-            ?.defaultMessage
-            ?: "Dados inválidos"
+            .map { error ->
+                "${error.field}: ${error.defaultMessage ?: "Valor inválido"}"
+            }
+            .distinct()
+            .joinToString("; ")
 
         return ResponseEntity
             .badRequest()
@@ -46,7 +48,7 @@ class GlobalExceptionHandler {
                 ErrorResponse(
                     status = HttpStatus.BAD_REQUEST.value(),
                     error = HttpStatus.BAD_REQUEST.reasonPhrase,
-                    message = message,
+                    message = message.ifBlank { "Dados inválidos" },
                     timestamp = LocalDateTime.now()
                 )
             )

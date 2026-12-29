@@ -70,12 +70,10 @@ class ShortUrlService(
     fun getOriginalUrlForRedirect(shortCode: String): String {
         val cacheKey = "shortly:url:$shortCode"
 
-        // 1. Tenta encontrar a URL no Redis.
         val cachedShortUrl = redisService.find(cacheKey)
 
         if (cachedShortUrl != null) {
 
-            // 2. Verifica se a URL armazenada no cache expirou.
             if (isExpired(cachedShortUrl.expiresAt)) {
                 redisService.delete(cacheKey)
 
@@ -85,31 +83,27 @@ class ShortUrlService(
                 )
             }
 
-            // Cache HIT: retorna a URL sem consultar o PostgreSQL.
             return cachedShortUrl.originalUrl
         }
 
-        // 3. Cache MISS: consulta o PostgreSQL.
         val shortUrl = shortUrlRepository.findByShortCode(shortCode)
             ?: throw ResponseStatusException(
                 HttpStatus.NOT_FOUND,
                 "URL não encontrada"
             )
 
-        if (isExpired(shortUrl)) {
+        if (isExpired(shortUrl.expiresAt)) {
             throw ResponseStatusException(
                 HttpStatus.GONE,
                 "Esta URL expirou"
             )
         }
 
-        // 4. Prepara os dados que serão armazenados no Redis.
         val cachedValue = CachedShortUrl(
             originalUrl = shortUrl.originalUrl,
             expiresAt = shortUrl.expiresAt
         )
 
-        // 5. Define o TTL respeitando a expiração da URL.
         val expiration = shortUrl.expiresAt?.let {
             Duration.between(LocalDateTime.now(), it)
                 .coerceAtMost(cacheExpiration)
@@ -130,10 +124,6 @@ class ShortUrlService(
         shortUrlRepository.incrementAccessCount(shortCode)
     }
 
-    fun incrementAccessCount(shortUrl: ShortUrl) {
-        incrementAccessCount(shortUrl.shortCode)
-    }
-
     fun getShortUrlStats(shortCode: String): ShortUrlStatsResponse {
         val shortUrl = shortUrlRepository.findByShortCode(shortCode)
 
@@ -149,11 +139,6 @@ class ShortUrlService(
             originalUrl = shortUrl.originalUrl,
             accessCount = shortUrl.accessCount
         )
-    }
-
-    fun isExpired(shortUrl: ShortUrl): Boolean {
-        val expiresAt = shortUrl.expiresAt ?: return false
-        return !expiresAt.isAfter(LocalDateTime.now())
     }
 
     private fun isExpired(expiresAt: LocalDateTime?): Boolean {

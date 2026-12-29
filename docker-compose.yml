@@ -1,3 +1,4 @@
+
 services:
   shortly-db:
     image: postgres:17
@@ -11,6 +12,13 @@ services:
       - "5434:5432"
     volumes:
       - shortly_data:/var/lib/postgresql/data
+
+  shortly-redis:
+    image: redis:8-alpine
+    container_name: shortly-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
 
 volumes:
   shortly_data:

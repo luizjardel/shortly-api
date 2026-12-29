@@ -11,6 +11,7 @@ import io.mockk.verify
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
+import java.time.Duration
 import java.time.LocalDateTime
 import java.util.UUID
 import kotlin.test.assertEquals
@@ -257,44 +258,89 @@ class ShortUrlServiceTest {
     }
 
     @Test
-    fun `should return true when short URL is expired`() {
+    fun `should save URL in Redis with 30 minutes expiration`() {
         val shortUrl = ShortUrl(
             originalUrl = "https://www.google.com",
             shortCode = "abc123",
-            description = "Google",
-            expiresAt = LocalDateTime.now().minusDays(1)
+            description = "Google"
         )
 
-        val result = shortUrlService.isExpired(shortUrl)
+        every {
+            redisService.find("shortly:url:abc123")
+        } returns null
 
-        assertEquals(true, result)
+        every {
+            shortUrlRepository.findByShortCode("abc123")
+        } returns shortUrl
+
+        shortUrlService.getOriginalUrlForRedirect("abc123")
+
+        verify(exactly = 1) {
+            redisService.save(
+                key = "shortly:url:abc123",
+                value = any(),
+                expiration = Duration.ofMinutes(30)
+            )
+        }
     }
 
     @Test
-    fun `should return false when short URL has not expired`() {
+    fun `should use remaining expiration time when URL expires before 30 minutes`() {
         val shortUrl = ShortUrl(
             originalUrl = "https://www.google.com",
             shortCode = "abc123",
             description = "Google",
-            expiresAt = LocalDateTime.now().plusDays(1)
+            expiresAt = LocalDateTime.now().plusMinutes(10)
         )
 
-        val result = shortUrlService.isExpired(shortUrl)
+        every {
+            redisService.find("shortly:url:abc123")
+        } returns null
 
-        assertEquals(false, result)
+        every {
+            shortUrlRepository.findByShortCode("abc123")
+        } returns shortUrl
+
+        shortUrlService.getOriginalUrlForRedirect("abc123")
+
+        verify(exactly = 1) {
+            redisService.save(
+                key = "shortly:url:abc123",
+                value = any(),
+                expiration = match {
+                    it.toMinutes() in 9..10
+                }
+            )
+        }
     }
 
     @Test
-    fun `should return false when short URL has no expiration date`() {
+    fun `should limit cache expiration to 30 minutes when URL expires later`() {
         val shortUrl = ShortUrl(
             originalUrl = "https://www.google.com",
             shortCode = "abc123",
             description = "Google",
-            expiresAt = null
+            expiresAt = LocalDateTime.now().plusHours(2)
         )
 
-        val result = shortUrlService.isExpired(shortUrl)
+        every {
+            redisService.find("shortly:url:abc123")
+        } returns null
 
-        assertEquals(false, result)
+        every {
+            shortUrlRepository.findByShortCode("abc123")
+        } returns shortUrl
+
+        shortUrlService.getOriginalUrlForRedirect("abc123")
+
+        verify(exactly = 1) {
+            redisService.save(
+                key = "shortly:url:abc123",
+                value = any(),
+                expiration = match {
+                    it.toMinutes() == 30L
+                }
+            )
+        }
     }
 }
